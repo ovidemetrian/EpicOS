@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Ep¡cOS mark: an upside-down exclamation, amber on cherry -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#F4B322" android:pathData="M54,30a7,7 0 1,1 0,14a7,7 0 1,1 0,-14z" />
+    <path android:fillColor="#F4B322" android:pathData="M50.5,49L57.5,49L61,79L47,79Z" />
+</vector>
