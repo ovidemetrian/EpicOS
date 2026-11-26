@@ -1,0 +1,78 @@
+# Epic OS · the whole build, as one action. The 9-line workflow in .github/workflows just calls it,
+# so every future build change lands here, where Claude can push it.
+# Concept & design: Ovi Demetrian · built with Claude
+name: Build Epic OS
+description: Builds Crew Radio for Android, then the NUC installer with the app inside, then a release.
+runs:
+  using: composite
+  steps:
+    - name: Version
+      shell: bash
+      run: echo "VERSION=1.${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
+
+    # ---------- Crew Radio (Android) ----------
+    - uses: actions/setup-java@v4
+      with:
+        distribution: temurin
+        java-version: '17'
+    - uses: gradle/actions/setup-gradle@v4
+      with:
+        gradle-version: '8.11.1'
+    - name: Build Crew Radio
+      shell: bash
+      run: |
+        gradle -p android :app:assembleDebug --no-daemon --stacktrace
+        mkdir -p apk && cp android/app/build/outputs/apk/debug/app-debug.apk apk/crew-radio.apk
+    - uses: actions/upload-artifact@v4
+      with:
+        name: crew-radio-${{ env.VERSION }}
+        path: apk/crew-radio.apk
+        retention-days: 30
+
+    # ---------- Epic OS installer (NUC) ----------
+    - name: Room for the ISO
+      shell: bash
+      run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup || true
+    - name: Get the Director's Desk
+      uses: actions/checkout@v4
+      with:
+        repository: ovidemetrian/directors-desk
+        path: payload-src
+    - name: Tools
+      shell: bash
+      run: sudo apt-get update -qq && sudo apt-get install -y -qq xorriso dpkg-dev
+    - name: Build the ISO
+      shell: bash
+      run: bash build/build-iso.sh
+    - uses: actions/upload-artifact@v4
+      with:
+        name: epic-os-${{ env.VERSION }}
+        path: out/*.iso
+        retention-days: 30
+        compression-level: 0
+
+    # ---------- Release ----------
+    - name: Release (app, checksums, notes)
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      run: |
+        (cd apk && sha256sum crew-radio.apk >> ../out/SHA256SUMS)
+        {
+          echo "## Epic OS $VERSION"
+          echo
+          echo "**Crew Radio for Android:** \`crew-radio.apk\` below. The show box also serves it to phones on the show Wi-Fi."
+          echo
+          echo "**NUC installer:** open [this build]($RUN_URL), scroll to *Artifacts*, tap **epic-os-$VERSION** (zip, about 3 GB, kept 30 days)."
+          echo "The ISO is too large for a GitHub release file (2 GB limit), so it lives with the build."
+          echo
+          echo '```'
+          cat out/BUILD.txt
+          cat out/SHA256SUMS
+          echo '```'
+          echo
+          echo "Concept & design: Ovi Demetrian · built with Claude"
+        } > notes.md
+        gh release create "v$VERSION" apk/crew-radio.apk out/SHA256SUMS out/BUILD.txt autoinstall.yaml \
+          --title "Epic OS $VERSION" --notes-file notes.md
