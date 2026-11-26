@@ -1,0 +1,58 @@
+#!/bin/bash
+# Epic OS · sets the show box's two networks and the firewall.
+# First wired port = show LAN (192.168.50.10), second = Core LAN (192.168.60.10).
+# Run again after plugging a USB Ethernet adapter:  sudo epic-os-network
+set -eu
+[ "$(id -u)" = 0 ] || exec sudo "$0" "$@"
+BOX=/home/show/showbox
+
+mapfile -t NICS < <(
+  for d in /sys/class/net/*; do
+    n=${d##*/}
+    [ "$n" = lo ] && continue
+    [ -e "$d/device" ] || continue          # physical ports only
+    [ -d "$d/wireless" ] && continue        # no Wi-Fi in the show path
+    echo "$n"
+  done | sort)
+SHOW=${NICS[0]:-}
+CORE=${NICS[1]:-}
+[ -n "$SHOW" ] || { echo "No wired network port found."; exit 1; }
+
+mkdir -p /etc/epic-os/netplan-backup
+printf '{"show":"%s","core":"%s"}\n' "$SHOW" "$CORE" > /etc/epic-os/nics.json
+for f in /etc/netplan/*.yaml; do
+  [ -e "$f" ] || continue
+  [ "$(basename "$f")" = 01-showbox.yaml ] && continue
+  mv "$f" /etc/epic-os/netplan-backup/      # kept, not deleted
+done
+
+{
+  echo "# Epic OS · written by epic-os-network. No gateway, no DNS: the box never looks for the internet."
+  echo "network:"
+  echo "  version: 2"
+  echo "  ethernets:"
+  echo "    $SHOW:"
+  echo "      addresses: [192.168.50.10/24]"
+  echo "      dhcp4: false"
+  echo "      optional: true"
+  if [ -n "$CORE" ]; then
+    echo "    $CORE:"
+    echo "      addresses: [192.168.60.10/24]"
+    echo "      dhcp4: false"
+    echo "      optional: true"
+  fi
+} > /etc/netplan/01-showbox.yaml
+chmod 600 /etc/netplan/01-showbox.yaml
+netplan apply
+
+if command -v nft >/dev/null; then
+  sed -e "s/^define SHOW = .*/define SHOW = $SHOW/" \
+      -e "s/^define CORE = .*/define CORE = ${CORE:-nocore0}/" \
+      "$BOX/network/nftables.conf" > /etc/nftables.conf
+  nft -c -f /etc/nftables.conf
+  systemctl enable nftables
+  systemctl restart nftables
+else
+  echo "WARNING: nftables missing, firewall not active"
+fi
+echo "Show LAN: $SHOW · Core LAN: ${CORE:-none (plug a USB Ethernet adapter, then run epic-os-network again)}"

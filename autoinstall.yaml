@@ -1,0 +1,30 @@
+#cloud-config
+# Epic OS · Ubuntu 24.04 LTS autoinstall
+# The installer finds this file on the USB stick and asks "Continue with autoinstall?" once.
+# Answering yes ERASES the computer's disk and installs the show box. Nothing else is asked.
+autoinstall:
+  version: 1
+  locale: en_US.UTF-8
+  keyboard:
+    layout: us
+  timezone: America/Phoenix
+  identity:
+    hostname: showbox
+    realname: Director
+    username: director
+    # default password: breakaleg  (must be changed at first login)
+    password: "$6$deskOS2026$Hv6WAu3jVKes42k7DAqDFcVY0YMjwAs9FR4/mdlaScJCosbfBio/WaZ1r6aAxF0njvt81sjOJMo8ug1igg0Dx/"
+  ssh:
+    install-server: false
+  storage:
+    layout:
+      name: direct
+  apt:
+    fallback: offline-install
+  updates: security
+  drivers:
+    install: false
+  late-commands:
+    - cp -a /cdrom/epic-os /target/opt/epic-os
+    - curtin in-target --target=/target -- bash /opt/epic-os/install-in-target.sh
+  shutdown: reboot

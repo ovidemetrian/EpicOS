@@ -1,0 +1,29 @@
+#!/bin/bash
+# Epic OS · first boot on the real hardware: network, firewall, clock, certificates, show box.
+set -u
+exec >>/var/log/epic-os-firstboot.log 2>&1
+echo "== $(date -Is) first boot"
+BOX=/home/show/showbox
+
+/usr/local/sbin/epic-os-network || echo "network step failed"
+
+if command -v chronyd >/dev/null; then
+  cp "$BOX/network/chrony-showbox.conf" /etc/chrony/conf.d/ && systemctl restart chrony
+else
+  echo "chrony missing: no show clock"
+fi
+
+install -d -o show -g show -m 700 "$BOX/state" "$BOX/logs"
+if [ ! -f "$BOX/certs/server.crt" ]; then
+  runuser -u show -- sh "$BOX/certs.sh" 192.168.50.10 showbox.local
+fi
+if [ ! -f "$BOX/showbox.env" ]; then
+  install -o show -g show -m 600 "$BOX/network/showbox.env.example" "$BOX/showbox.env"
+fi
+
+install -m 644 "$BOX/network/showbox.service" /etc/systemd/system/showbox.service
+systemctl daemon-reload
+systemctl enable --now showbox
+
+mkdir -p /var/lib/epic-os && touch /var/lib/epic-os/firstboot.done
+echo "== $(date -Is) first boot done"

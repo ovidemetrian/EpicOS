@@ -1,0 +1,13 @@
+[Unit]
+Description=Epic OS first boot (network, firewall, certificates, show box)
+After=local-fs.target systemd-udev-settle.service
+ConditionPathExists=!/var/lib/epic-os/firstboot.done
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/epic-os-firstboot
+RemainAfterExit=yes
+TimeoutStartSec=300
+
+[Install]
+WantedBy=multi-user.target
