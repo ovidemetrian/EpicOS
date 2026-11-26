@@ -48,6 +48,12 @@ cp -a "$DESK_SRC" epic-os/directors-desk
 (cd "$DESK_SRC" && git rev-parse --short HEAD) > epic-os/DESK_COMMIT 2>/dev/null || echo unknown > epic-os/DESK_COMMIT
 rm -rf epic-os/directors-desk/.git epic-os/directors-desk/.github
 test -f epic-os/directors-desk/showbox/server.js
+APK=${APK:-$ROOT/apk/crew-radio.apk}                # Crew Radio for Android, served by the box on port 8080
+if [ -f "$APK" ]; then
+  mkdir -p epic-os/directors-desk/app && cp "$APK" epic-os/directors-desk/app/crew-radio.apk && echo "Crew Radio app included"
+else
+  echo "note: no Crew Radio app in this build"
+fi
 cp -a "$ROOT/system/." epic-os/
 echo "$VERSION" > epic-os/VERSION
 echo "::endgroup::"

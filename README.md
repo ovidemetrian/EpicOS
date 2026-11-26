@@ -16,6 +16,17 @@ Concept & design: **Ovi Demetrian**
 
 The Desk and the show box are taken from [directors-desk](https://github.com/ovidemetrian/directors-desk) at build time. Everything in its [show box guide](https://github.com/ovidemetrian/directors-desk/tree/main/showbox) applies; this OS does the "first time on the NUC" part for you.
 
+## Crew Radio for Android
+
+The crew side of Epic OS. Android is the ecosystem real radio phones run on (Samsung XCover, Sonim, HMD Terra, RugGear), so the crew phone is an Android app; iPhones still join through the web page.
+
+- **Installs from the box.** The join sheet has a code for the app. Phones download it over the show Wi-Fi from port 8080, with no Play Store and no internet. Also attached to every release.
+- **Trusts the box by itself.** Each personal code carries the box's certificate fingerprint, so Android crew skip the "trust the show box" step.
+- **On the radio with the screen off.** A background service keeps the line to the box open and vibrates the same patterns as the page (GO, HOLD, ready check, cue, LIVE), silently.
+- **The PTT key works.** Press = **COPY** (the director sees it). Hold 1 second = **HUSH** for the Director, **REQUEST HUSH** for everyone else. RugGear and Sonim keys work directly; on XCover and HMD, set the key to open Crew Radio.
+- **Locks to its role.** After joining, the phone can be pinned to Crew Radio for the show.
+- **Same page.** The screen is the Crew Radio page the director designed, served by the box, so the phone and the desk never disagree.
+
 ## Install
 
 1. **Download** the newest build: **Releases** → newest → the *build* link → **Artifacts** (a zip of about 3 GB; unzip it to get the `.iso`).
@@ -37,13 +48,14 @@ The Desk and the show box are taken from [directors-desk](https://github.com/ovi
 
 ## Honest limits
 
-- **Not yet tested on real hardware.** The first install on a NUC is the real test (network chips, display).
+- **Not yet tested on real hardware.** The first install on a NUC and the first Crew Radio phone are the real tests.
+- **App updates:** this first version is signed with a key made fresh by each build, so installing a newer build means uninstalling the old one first. A permanent signing key comes next.
 - **Installing without internet:** the show box, Node.js and the firewall packages are on the stick. If a package can't be installed offline, the status screen shows that line in red.
 - **The ISO is about 3 GB**, which is larger than GitHub's 2 GB limit for release files. That's why it's downloaded from the build's *Artifacts*, which are kept 30 days. Run the build again anytime: **Actions → Build Epic OS → Run workflow**.
 
 ## How it's built
 
-`build/build-iso.sh` runs on GitHub Actions. It takes the official Ubuntu Server 24.04 LTS ISO (Ubuntu's signature and checksum verified), adds `autoinstall.yaml` and the `/epic-os` payload, and keeps Ubuntu's own boot loaders (BIOS and UEFI); only the menu title changes.
+`build/build-iso.sh` runs on GitHub Actions after the Android app is built. It takes the official Ubuntu Server 24.04 LTS ISO (Ubuntu's signature and checksum verified), adds `autoinstall.yaml` and the `/epic-os` payload, and keeps Ubuntu's own boot loaders (BIOS and UEFI); only the menu title changes.
 
 | Path | Job |
 |---|---|
@@ -53,6 +65,8 @@ The Desk and the show box are taken from [directors-desk](https://github.com/ovi
 | `system/bin/epic-os-network` | Detects the wired ports, sets both LANs, fits the firewall to the real port names |
 | `system/bin/screen.js` | Status screen with the Director's QR code |
 | `system/bin/epic-core-password` | Sets the Q-SYS password on the box |
+| `android/` | Crew Radio for Android (Kotlin): join by QR, pinned box certificate, background link, PTT key |
+| `setup/build.yml` | The build: Android app first, then the NUC installer with the app inside |
 
 ---
 

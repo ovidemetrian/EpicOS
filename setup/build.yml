@@ -10,15 +10,41 @@ permissions:
   contents: write
 
 concurrency:
-  group: build-iso
+  group: build-epic-os
   cancel-in-progress: true
 
+env:
+  VERSION: "1.${{ github.run_number }}"
+
 jobs:
+  android:
+    name: Crew Radio (Android)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - name: Build the app
+        run: gradle -p android :app:assembleDebug --no-daemon --stacktrace
+      - name: Collect
+        run: mkdir -p apk && cp android/app/build/outputs/apk/debug/app-debug.apk apk/crew-radio.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: crew-radio-${{ env.VERSION }}
+          path: apk/crew-radio.apk
+          retention-days: 30
+
   iso:
+    name: Epic OS installer (NUC)
+    needs: android
     runs-on: ubuntu-24.04
     timeout-minutes: 60
-    env:
-      VERSION: "1.${{ github.run_number }}"
     steps:
       - uses: actions/checkout@v4
 
@@ -27,6 +53,12 @@ jobs:
         with:
           repository: ovidemetrian/directors-desk
           path: payload-src
+
+      - name: Get the Crew Radio app
+        uses: actions/download-artifact@v4
+        with:
+          name: crew-radio-${{ env.VERSION }}
+          path: apk
 
       - name: Tools
         run: sudo apt-get update -qq && sudo apt-get install -y -qq xorriso dpkg-dev
@@ -42,15 +74,18 @@ jobs:
           retention-days: 30
           compression-level: 0
 
-      - name: Release (checksums + notes)
+      - name: Release (app, checksums, notes)
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
+          (cd apk && sha256sum crew-radio.apk >> ../out/SHA256SUMS)
           {
             echo "## Epic OS $VERSION"
             echo
-            echo "**Download the ISO:** open [this build]($RUN_URL), scroll to *Artifacts*, tap **epic-os-$VERSION** (zip, about 3 GB, kept 30 days)."
+            echo "**Crew Radio for Android:** \`crew-radio.apk\` below. The show box also serves it to phones on the show Wi-Fi."
+            echo
+            echo "**NUC installer:** open [this build]($RUN_URL), scroll to *Artifacts*, tap **epic-os-$VERSION** (zip, about 3 GB, kept 30 days)."
             echo "The ISO is too large for a GitHub release file (2 GB limit), so it lives with the build."
             echo
             echo '```'
@@ -60,5 +95,5 @@ jobs:
             echo
             echo "Concept & design: Ovi Demetrian · built with Claude"
           } > notes.md
-          gh release create "v$VERSION" out/SHA256SUMS out/BUILD.txt autoinstall.yaml \
+          gh release create "v$VERSION" apk/crew-radio.apk out/SHA256SUMS out/BUILD.txt autoinstall.yaml \
             --title "Epic OS $VERSION" --notes-file notes.md
