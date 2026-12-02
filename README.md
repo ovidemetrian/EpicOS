@@ -2,7 +2,7 @@
 
 **Epic OS** — the operating system of the EPIC family. First edition: the show box for the Director's Desk. Ubuntu 24.04 LTS, set up as a single-purpose appliance for an Intel NUC (or any small x86-64 PC). Power on, and the box runs the show network: the Desk on the director's tablet, Crew Radio on the phones, the bridge to the Q-SYS Core, and the show log. It needs no internet and no cloud at showtime.
 
-Concept & design: **Ovi Demetrian**
+Design by **Ovi Demetrian**
 
 ---
 
