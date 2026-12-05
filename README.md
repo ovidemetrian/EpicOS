@@ -71,3 +71,6 @@ The crew side of Epic OS. Android is the ecosystem real radio phones run on (Sam
 ---
 
 <sub>Built with Claude.</sub>
+
+## License
+© 2026 Ovidiu Demetrian (Ovi) / Media Content Delivery LLC. All rights reserved. See [LICENSE](LICENSE). No reuse, redistribution or AI training without written permission.
